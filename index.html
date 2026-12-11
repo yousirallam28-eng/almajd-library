@@ -400,6 +400,10 @@ a.card:hover .chip.soft{background:#f3f7f4}
 .login-panel input{width:100%;padding:11px 12px;border:1px solid #ded7c8;border-radius:10px;background:#fffdf8;font:inherit}
 .login-panel input:focus{outline:none;border-color:#1f5c46;box-shadow:0 0 0 3px rgba(31,92,70,.12)}
 .login-err{color:#a33b2a;font-size:13px;margin:6px 0 0}
+.empty-hint{margin:0 2px 14px;color:#6b6b63;font-size:14px;line-height:1.7}
+.who{font-size:13px;color:#3f4a42;background:#eee7d7;border-radius:999px;padding:7px 12px;white-space:nowrap}
+.login-alt{margin:14px 0 0;text-align:center;font-size:13px}
+.login-alt a{color:#1f5c46}
 </style>
 </head>
 <body>
@@ -414,6 +418,12 @@ a.card:hover .chip.soft{background:#f3f7f4}
    ============================================================ */
 const SB = { url: "https://rstkuygxtuvkyigokixy.supabase.co", key: "sb_publishable_WMJ0mxT1MF9edU97Y81aog_glydhAOm" };
 const SB_SESSION = "almajd-sb-session";
+/* username -> account email. Keep in sync with README.md in the repo. */
+const SB_USERS = {
+  "admin": "admin@almajd-library.com",
+  "المجد": "almajd@almajd-library.com",
+};
+const sbEmailFor = (u) => SB_USERS[String(u || "").trim()] || SB_USERS[String(u || "").trim().toLowerCase()] || null;
 const sbOn = () => !!SB.url;
 
 function sbGetSession() { try { return JSON.parse(localStorage.getItem(SB_SESSION) || "null"); } catch (_) { return null; } }
@@ -431,13 +441,13 @@ async function sbAuthFetch(path, body) {
   return j;
 }
 
-async function sbSignIn(email, password) {
+async function sbSignIn(email, password, username) {
   const j = await sbAuthFetch("token?grant_type=password", { email, password });
   sbSetSession({
     access_token: j.access_token,
     refresh_token: j.refresh_token,
     expires_at: Date.now() + ((j.expires_in || 3600) - 60) * 1000,
-    user: { id: j.user.id, email: j.user.email },
+    user: { id: j.user.id, email: j.user.email, name: username || email },
   });
   return j.user;
 }
@@ -468,8 +478,7 @@ async function sbSignOut() {
 }
 
 async function sbRest(path, opts = {}) {
-  const tok = await sbToken();
-  if (!tok) throw new Error("الجلسة انتهت");
+  const tok = await sbToken().catch(() => null);
   const headers = { apikey: SB.key, Authorization: "Bearer " + tok, "content-type": "application/json", ...(opts.headers || {}) };
   const r = await fetch(SB.url + "/rest/v1/" + path, {
     method: opts.method || "GET",
@@ -582,29 +591,37 @@ function loginScreen(msg = "") {
       <div class="brand" style="margin-bottom:18px"><span class="mark">م</span>
         <span><b>معهد المجد</b><small>مكتبة الشيوخ والكتب والدروس</small></span></div>
       <h2>تسجيل الدخول</h2>
-      <p class="notes-empty">البرنامج للمستخدمين المصرّح لهم فقط.</p>
+      <p class="notes-empty">المكتبة للمستخدمين المصرّح لهم فقط. لو معندكش حساب، كلّم إدارة المعهد.</p>
       ${msg ? `<p class="login-err">${esc(msg)}</p>` : ""}
-      <label>الإيميل</label><input type="email" id="li-email" autocomplete="username" dir="ltr">
+      <label>اسم المستخدم</label><input type="text" id="li-user" autocomplete="username" dir="rtl">
       <label>كلمة السر</label><input type="password" id="li-pass" autocomplete="current-password" dir="ltr">
       <button class="btn primary" id="li-go" style="margin-top:14px;width:100%">دخول</button>
+      <p class="login-alt"><a href="#/">رجوع للمكتبة</a></p>
     </div>
   </div>`;
 }
 
 function wireLogin() {
   const go = async () => {
-    const email = document.getElementById("li-email").value.trim();
+    const user = document.getElementById("li-user").value.trim();
+    const email = sbEmailFor(user);
     const pass = document.getElementById("li-pass").value;
     const btn = document.getElementById("li-go");
-    if (!email || !pass) return;
+    if (!email) {
+      document.getElementById("app").innerHTML = loginScreen("اسم المستخدم «" + user + "» مش معروف.");
+      wireLogin();
+      return;
+    }
+    if (!pass) return;
     btn.disabled = true; btn.textContent = "…";
     try {
-      await sbSignIn(email, pass);
+      await sbSignIn(email, pass, user);
       const m = await sbMembership();
       if (!m || !m.approved) {
-        document.getElementById("app").innerHTML = pendingScreen(email);
+        document.getElementById("app").innerHTML = pendingScreen(user);
         return;
       }
+      location.hash = "#/";
       location.reload();
     } catch (e) {
       document.getElementById("app").innerHTML = loginScreen("مشكلة في الدخول: " + e.message);
@@ -612,7 +629,7 @@ function wireLogin() {
     }
   };
   document.getElementById("li-go").addEventListener("click", go);
-  document.querySelectorAll("#li-email,#li-pass").forEach((i) =>
+  document.querySelectorAll("#li-user,#li-pass").forEach((i) =>
     i.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); })
   );
 }
@@ -627,18 +644,23 @@ function pendingScreen(email) {
 
 async function sbBoot() {
   const app = document.getElementById("app");
-  if (!sbGetSession()) { app.innerHTML = loginScreen(); return wireLogin(); }
-  const tok = await sbToken();
-  if (!tok) { app.innerHTML = loginScreen("انتهت الجلسة، ادخل تاني."); return wireLogin(); }
   try {
-    const m = await sbMembership();
-    const s = sbGetSession();
-    if (!m || !m.approved) { app.innerHTML = pendingScreen(s.user.email); return; }
-    state.role = m.role;
+    // public read: works with or without a session
     state.data = await sbLoad();
     state.revIds = new Map((state.data._rev || []).map((r) => [r.name, r.id]));
+    if (sbGetSession()) {
+      const tok = await sbToken();
+      if (tok) {
+        try {
+          const m = await sbMembership();
+          if (m && m.approved) state.role = m.role;
+        } catch (_) {}
+      }
+    }
+    const sess = sbGetSession();
+    state.user = sess && sess.user ? sess.user.name || sess.user.email : null;
     const params = new URLSearchParams(location.search);
-    if (params.get("mode") === "view" || m.role === "viewer") state.mode = "viewer";
+    state.mode = state.role === "viewer" || params.get("mode") === "view" ? "viewer" : "admin";
     render();
   } catch (e) {
     app.innerHTML = `<div class="login-wrap"><div class="panel login-panel"><h2>مشكلة في التحميل</h2>
@@ -910,6 +932,7 @@ function viewHome() {
       <h2>الشيوخ</h2>
       <span class="count">${ar(d.sheikhs.length)} ${P.sheikh(d.sheikhs.length)}</span>
     </div>
+    ${d.sheikhs.length === 0 ? `<p class="empty-hint">لسه مفيش شيوخ. اضغط «إضافة شيخ» وتكتب الاسم، وبعدها تضيف العلوم والكتب والدروس.</p>` : ""}
     <div class="grid sheikhs">${cards}${addCard}</div>
     ${footer()}
   </main>`;
@@ -1127,7 +1150,8 @@ function topBar() {
       <button class="mode-btn ${isAdmin ? "on" : ""}" data-act="toggle-mode">
         ${isAdmin ? "وضع الشيخ (قراءة)" : "رجوع للتعديل"}
       </button>
-      ${sbOn() ? `<button class="mode-btn" onclick="sbSignOut()">خروج</button>` : ""}
+      ${sbOn() && !state.user ? `<a class="mode-btn" href="#/login">دخول</a>` : ""}
+      ${sbOn() && state.user ? `<span class="who">${esc(state.user)} · ${state.role === "viewer" ? "قراءة" : "محرر"}</span><button class="mode-btn" onclick="sbSignOut()">خروج</button>` : ""}
     </div>
   </header>`;
 }
@@ -1160,6 +1184,7 @@ function render() {
   const hash = location.hash.replace(/^#/, "") || "/";
   const app = document.getElementById("app");
   let html;
+  if (hash === "/login" && sbOn()) { app.innerHTML = loginScreen(); return wireLogin(); }
   if (hash === "/" || hash === "") html = viewHome();
   else if (hash.startsWith("/s/")) html = viewSheikh(hash.slice(3));
   else if (hash.startsWith("/b/")) html = viewBook(hash.slice(3));
