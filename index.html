@@ -391,22 +391,273 @@ a.card:hover .chip.soft{background:#f3f7f4}
 }
 
 .foot .link-btn{background:none;border:0;color:#1f5c46;font:inherit;cursor:pointer;text-decoration:underline;padding:2px 4px}
+
+/* login / pending screens */
+.login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+.login-panel{max-width:400px;width:100%;padding:26px 22px}
+.login-panel h2{margin:6px 0 4px}
+.login-panel label{display:block;margin:14px 0 6px;font-size:13px;color:#6b6b63}
+.login-panel input{width:100%;padding:11px 12px;border:1px solid #ded7c8;border-radius:10px;background:#fffdf8;font:inherit}
+.login-panel input:focus{outline:none;border-color:#1f5c46;box-shadow:0 0 0 3px rgba(31,92,70,.12)}
+.login-err{color:#a33b2a;font-size:13px;margin:6px 0 0}
 </style>
 </head>
 <body>
 <div id="app" class="app"></div>
 <div id="modal-root"></div>
 <script>window.__SEED__ = {"institute": {"name": "معهد المجد", "tagline": "مكتبة الشيوخ والكتب والدروس"}, "reviewers": ["يسري", "محمود"], "sheikhs": [{"id": "mahmoud", "name": "الشيخ محمود", "columns": [{"id": "fiqh-nazari", "title": "كتب الفقه النظري", "books": [{"id": "azhari", "name": "متن الأزهري", "note": "", "done": false, "by": "", "lessons": [], "books": [{"id": "sharh-azhari", "name": "شرح متن الأزهري", "note": "", "done": false, "by": "", "lessons": [{"n": 1, "title": "المقدمة", "done": true, "by": "محمود", "note": ""}, {"n": 2, "title": "", "done": true, "by": "محمود", "note": ""}, {"n": 3, "title": "", "done": false, "by": "", "note": ""}, {"n": 4, "title": "", "done": false, "by": "", "note": ""}], "books": []}, {"id": "hashiya-azhari", "name": "حاشية على شرح الأزهري", "note": "", "done": false, "by": "", "lessons": [], "books": []}]}, {"id": "ashmawiya", "name": "العشماوية", "note": "", "done": false, "by": "", "lessons": [], "books": [{"id": "sharh-ashmawiya", "name": "شرح العشماوية", "note": "", "done": false, "by": "", "lessons": [], "books": []}]}]}, {"id": "fiqh-tatbiqi", "title": "كتب الفقه التطبيقي", "books": [{"id": "fiqh-ibadat", "name": "فقه العبادات", "note": "", "done": false, "by": "", "lessons": [], "books": []}, {"id": "fiqh-muamalat", "name": "فقه المعاملات", "note": "", "done": false, "by": "", "lessons": [], "books": []}]}, {"id": "usul", "title": "أصول الفقه", "books": [{"id": "waraqat", "name": "متن الورقات", "note": "", "done": false, "by": "", "lessons": [], "books": [{"id": "sharh-waraqat", "name": "شرح الورقات", "note": "", "done": false, "by": "", "lessons": [], "books": []}]}]}]}, {"id": "hidaya", "name": "الشيخ هداية", "columns": [{"id": "hidaya-unsorted", "title": "كتب لم تُصنَّف بعد", "hint": "لسه محتاجين نعرف كل كتاب تابع لأي علم — انقل الكتاب للعمود المناسب من التعديل", "books": [{"id": "sharh-mutaabbid", "name": "شرح هداية المتعبد السالك لمتن الأخضري", "note": "مثال: راجع الصفحات من ١٢ إلى ١٨ قبل التسجيل.", "done": false, "by": "", "lessons": [{"n": 1, "title": "", "done": true, "by": "محمود", "note": ""}, {"n": 2, "title": "", "done": true, "by": "محمود", "note": ""}, {"n": 3, "title": "", "done": true, "by": "محمود", "note": ""}, {"n": 4, "title": "", "done": true, "by": "محمود", "note": ""}, {"n": 5, "title": "", "done": true, "by": "محمود", "note": ""}, {"n": 6, "title": "", "done": true, "by": "يسري", "note": ""}, {"n": 7, "title": "", "done": true, "by": "يسري", "note": ""}, {"n": 8, "title": "", "done": false, "by": "", "note": ""}, {"n": 9, "title": "", "done": false, "by": "", "note": ""}, {"n": 10, "title": "", "done": false, "by": "", "note": ""}, {"n": 11, "title": "", "done": false, "by": "", "note": ""}, {"n": 12, "title": "", "done": false, "by": "", "note": ""}, {"n": 13, "title": "", "done": false, "by": "", "note": ""}, {"n": 14, "title": "", "done": false, "by": "", "note": ""}, {"n": 15, "title": "", "done": false, "by": "", "note": ""}, {"n": 16, "title": "", "done": false, "by": "", "note": ""}, {"n": 17, "title": "", "done": false, "by": "", "note": ""}, {"n": 18, "title": "", "done": false, "by": "", "note": ""}, {"n": 19, "title": "", "done": false, "by": "", "note": ""}, {"n": 20, "title": "", "done": false, "by": "", "note": ""}, {"n": 21, "title": "", "done": false, "by": "", "note": ""}, {"n": 22, "title": "", "done": false, "by": "", "note": ""}, {"n": 23, "title": "", "done": false, "by": "", "note": ""}, {"n": 24, "title": "", "done": false, "by": "", "note": ""}], "books": []}, {"id": "hidaya-b2", "name": "كتاب ٢ — لم يُسمَّ بعد", "note": "", "done": false, "by": "", "lessons": [], "books": []}, {"id": "hidaya-b3", "name": "كتاب ٣ — لم يُسمَّ بعد", "note": "", "done": false, "by": "", "lessons": [], "books": []}]}]}, {"id": "ahmed", "name": "الشيخ أحمد", "columns": [{"id": "sarf", "title": "علم الصرف", "books": [{"id": "amthila", "name": "الأمثلة في الصرف", "note": "", "done": false, "by": "", "lessons": [], "books": []}, {"id": "izzi", "name": "العزي في التصريف", "note": "", "done": false, "by": "", "lessons": [], "books": []}]}, {"id": "nahw", "title": "علم النحو", "books": [{"id": "ajurrumiyya", "name": "متن الآجرومية", "note": "", "done": false, "by": "", "lessons": [], "books": [{"id": "sharh-ajurrumiyya", "name": "شرح الآجرومية", "note": "", "done": false, "by": "", "lessons": [], "books": []}]}, {"id": "qatr", "name": "قطر الندى", "note": "", "done": false, "by": "", "lessons": [], "books": []}]}, {"id": "nusus", "title": "علم النصوص", "books": [{"id": "maqamat", "name": "مقامات الحريري", "note": "", "done": false, "by": "", "lessons": [], "books": []}, {"id": "nusus-hadith", "name": "نصوص من الحديث النبوي", "note": "", "done": false, "by": "", "lessons": [], "books": []}]}, {"id": "balagha", "title": "علم البلاغة", "books": [{"id": "jawhar", "name": "الجوهر المكنون", "note": "", "done": false, "by": "", "lessons": [], "books": []}, {"id": "balagha-wadiha", "name": "البلاغة الواضحة", "note": "", "done": false, "by": "", "lessons": [], "books": []}]}]}]};</script>
+<script>/* ============================================================
+   Supabase data layer.
+   Used only when SB.url is set; otherwise the app runs local.
+   Browser holds the publishable key only. Every write goes
+   through RLS as the signed-in user.
+   ============================================================ */
+const SB = { url: "https://rstkuygxtuvkyigokixy.supabase.co", key: "sb_publishable_WMJ0mxT1MF9edU97Y81aog_glydhAOm" };
+const SB_SESSION = "almajd-sb-session";
+const sbOn = () => !!SB.url;
+
+function sbGetSession() { try { return JSON.parse(localStorage.getItem(SB_SESSION) || "null"); } catch (_) { return null; } }
+function sbSetSession(s) { try { localStorage.setItem(SB_SESSION, JSON.stringify(s)); } catch (_) {} }
+function sbClearSession() { try { localStorage.removeItem(SB_SESSION); } catch (_) {} }
+
+async function sbAuthFetch(path, body) {
+  const r = await fetch(SB.url + "/auth/v1/" + path, {
+    method: "POST",
+    headers: { apikey: SB.key, "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error_description || j.msg || j.error || ("auth " + r.status));
+  return j;
+}
+
+async function sbSignIn(email, password) {
+  const j = await sbAuthFetch("token?grant_type=password", { email, password });
+  sbSetSession({
+    access_token: j.access_token,
+    refresh_token: j.refresh_token,
+    expires_at: Date.now() + ((j.expires_in || 3600) - 60) * 1000,
+    user: { id: j.user.id, email: j.user.email },
+  });
+  return j.user;
+}
+
+async function sbRefresh() {
+  const s = sbGetSession();
+  if (!s || !s.refresh_token) return null;
+  try {
+    const j = await sbAuthFetch("token?grant_type=refresh_token", { refresh_token: s.refresh_token });
+    sbSetSession({ ...s, access_token: j.access_token, refresh_token: j.refresh_token, expires_at: Date.now() + ((j.expires_in || 3600) - 60) * 1000 });
+    return sbGetSession();
+  } catch (_) { sbClearSession(); return null; }
+}
+
+async function sbToken() {
+  let s = sbGetSession();
+  if (!s) return null;
+  if (Date.now() > (s.expires_at || 0)) s = await sbRefresh();
+  return s ? s.access_token : null;
+}
+
+async function sbSignOut() {
+  const tok = await sbToken().catch(() => null);
+  if (tok) fetch(SB.url + "/auth/v1/logout", { method: "POST", headers: { apikey: SB.key, Authorization: "Bearer " + tok } }).catch(() => {});
+  sbClearSession();
+  location.hash = "#/";
+  location.reload();
+}
+
+async function sbRest(path, opts = {}) {
+  const tok = await sbToken();
+  if (!tok) throw new Error("الجلسة انتهت");
+  const headers = { apikey: SB.key, Authorization: "Bearer " + tok, "content-type": "application/json", ...(opts.headers || {}) };
+  const r = await fetch(SB.url + "/rest/v1/" + path, {
+    method: opts.method || "GET",
+    headers,
+    body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+  });
+  if (!r.ok) {
+    let m = "";
+    try { m = await r.text(); } catch (_) {}
+    throw new Error("rest " + r.status + " " + m.slice(0, 240));
+  }
+  const t = await r.text();
+  return t ? JSON.parse(t) : null;
+}
+
+async function sbMembership() {
+  const s = sbGetSession();
+  if (!s) return null;
+  const rows = await sbRest("members?select=role,approved&user_id=eq." + s.user.id);
+  return rows && rows[0] ? rows[0] : null;
+}
+
+const byPos = (a, b) => (a.position || 0) - (b.position || 0);
+
+async function sbLoad() {
+  const [sheikhs, reviewers] = await Promise.all([
+    sbRest("sheikhs?select=id,name,position,science_columns(id,title,position,books(id,title,position,done,note,reviewer_id,parent_id,lessons(id,position,title,done,note,reviewer_id)))&order=position"),
+    sbRest("reviewers?select=id,name,position&order=position"),
+  ]);
+  const revById = new Map((reviewers || []).map((r) => [r.id, r.name]));
+  const revOf = (id) => (id ? revById.get(id) || "" : "");
+  return {
+    institute: { name: "معهد المجد", tagline: "مكتبة الشيوخ والكتب والدروس" },
+    reviewers: (reviewers || []).map((r) => r.name),
+    _rev: reviewers || [],
+    sheikhs: (sheikhs || []).sort(byPos).map((s) => ({
+      id: s.id,
+      name: s.name,
+      columns: (s.science_columns || []).sort(byPos).map((c) => {
+        const all = (c.books || []).sort(byPos);
+        const kids = new Map();
+        all.forEach((b) => {
+          const k = b.parent_id || "root";
+          if (!kids.has(k)) kids.set(k, []);
+          kids.get(k).push(b);
+        });
+        const mk = (b) => ({
+          id: b.id,
+          name: b.title,
+          note: b.note || "",
+          done: !!b.done,
+          by: revOf(b.reviewer_id),
+          lessons: (b.lessons || []).sort(byPos).map((l) => ({
+            id: l.id, n: l.position, title: l.title || "", done: !!l.done, by: revOf(l.reviewer_id), note: l.note || "",
+          })),
+          books: (kids.get(b.id) || []).map(mk),
+        });
+        return { id: c.id, title: c.title, books: (kids.get("root") || []).map(mk) };
+      }),
+    })),
+  };
+}
+
+async function sbSave(data) {
+  const rid = (name) => (name ? state.revIds.get(name) || null : null);
+  const S = [], C = [], B = [], L = [], R = [];
+  (data.reviewers || []).forEach((name, i) => {
+    let id = state.revIds.get(name);
+    if (!id) { id = uid("r"); state.revIds.set(name, id); }
+    R.push({ id, name, position: i });
+  });
+  (data.sheikhs || []).forEach((s, si) => {
+    S.push({ id: s.id, name: s.name, position: si });
+    (s.columns || []).forEach((c, ci) => {
+      C.push({ id: c.id, sheikh_id: s.id, title: c.title, position: ci });
+      const walk = (list, parentId) => (list || []).forEach((b, bi) => {
+        B.push({ id: b.id, column_id: c.id, parent_id: parentId, title: b.name || "", position: bi, done: !!b.done, note: b.note || "", reviewer_id: rid(b.by) });
+        (b.lessons || []).forEach((l) => L.push({ id: l.id, book_id: b.id, position: l.n, title: l.title || "", done: !!l.done, note: l.note || "", reviewer_id: rid(l.by) }));
+        walk(b.books, b.id);
+      });
+      walk(c.books, null);
+    });
+  });
+
+  const up = (table, rows) =>
+    rows.length
+      ? sbRest(table + "?on_conflict=id", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: rows })
+      : null;
+  const prune = (table, rows) => {
+    const ids = rows.map((r) => r.id).join(",");
+    return sbRest(table + (ids ? "?id=not.in.(" + ids + ")" : "?id=not.is.null"), { method: "DELETE" });
+  };
+
+  await up("reviewers", R);
+  await up("sheikhs", S);
+  await up("science_columns", C);
+  await up("books", B);
+  await up("lessons", L);
+  await prune("lessons", L);
+  await prune("books", B);
+  await prune("science_columns", C);
+  await prune("sheikhs", S);
+  await prune("reviewers", R);
+}
+
+/* ---------- screens ---------- */
+function loginScreen(msg = "") {
+  return `<div class="login-wrap">
+    <div class="panel login-panel">
+      <div class="brand" style="margin-bottom:18px"><span class="mark">م</span>
+        <span><b>معهد المجد</b><small>مكتبة الشيوخ والكتب والدروس</small></span></div>
+      <h2>تسجيل الدخول</h2>
+      <p class="notes-empty">البرنامج للمستخدمين المصرّح لهم فقط.</p>
+      ${msg ? `<p class="login-err">${esc(msg)}</p>` : ""}
+      <label>الإيميل</label><input type="email" id="li-email" autocomplete="username" dir="ltr">
+      <label>كلمة السر</label><input type="password" id="li-pass" autocomplete="current-password" dir="ltr">
+      <button class="btn primary" id="li-go" style="margin-top:14px;width:100%">دخول</button>
+    </div>
+  </div>`;
+}
+
+function wireLogin() {
+  const go = async () => {
+    const email = document.getElementById("li-email").value.trim();
+    const pass = document.getElementById("li-pass").value;
+    const btn = document.getElementById("li-go");
+    if (!email || !pass) return;
+    btn.disabled = true; btn.textContent = "…";
+    try {
+      await sbSignIn(email, pass);
+      const m = await sbMembership();
+      if (!m || !m.approved) {
+        document.getElementById("app").innerHTML = pendingScreen(email);
+        return;
+      }
+      location.reload();
+    } catch (e) {
+      document.getElementById("app").innerHTML = loginScreen("مشكلة في الدخول: " + e.message);
+      wireLogin();
+    }
+  };
+  document.getElementById("li-go").addEventListener("click", go);
+  document.querySelectorAll("#li-email,#li-pass").forEach((i) =>
+    i.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); })
+  );
+}
+
+function pendingScreen(email) {
+  return `<div class="login-wrap"><div class="panel login-panel">
+    <h2>حسابك لسه مش متفعّل</h2>
+    <p class="notes-empty">الحساب <b dir="ltr">${esc(email || "")}</b> موجود، بس محتاج موافقة الأدمن قبل ما تشوف المكتبة.</p>
+    <button class="btn" onclick="sbSignOut()">خروج</button>
+  </div></div>`;
+}
+
+async function sbBoot() {
+  const app = document.getElementById("app");
+  if (!sbGetSession()) { app.innerHTML = loginScreen(); return wireLogin(); }
+  const tok = await sbToken();
+  if (!tok) { app.innerHTML = loginScreen("انتهت الجلسة، ادخل تاني."); return wireLogin(); }
+  try {
+    const m = await sbMembership();
+    const s = sbGetSession();
+    if (!m || !m.approved) { app.innerHTML = pendingScreen(s.user.email); return; }
+    state.role = m.role;
+    state.data = await sbLoad();
+    state.revIds = new Map((state.data._rev || []).map((r) => [r.name, r.id]));
+    const params = new URLSearchParams(location.search);
+    if (params.get("mode") === "view" || m.role === "viewer") state.mode = "viewer";
+    render();
+  } catch (e) {
+    app.innerHTML = `<div class="login-wrap"><div class="panel login-panel"><h2>مشكلة في التحميل</h2>
+      <p class="notes-empty">${esc(e.message)}</p>
+      <button class="btn" onclick="location.reload()">جرّب تاني</button>
+      <button class="btn" onclick="sbSignOut()">خروج</button></div></div>`;
+  }
+}
+</script>
 <script>/* معهد المجد — مكتبة الشيوخ والكتب
    نسخة تجريبية. كل المحتوى في data/library.json (يُقرأ ويُحفظ من السيرفر المحلي). */
 
-const state = { data: null, mode: "admin", saveTimer: null, editing: null };
+const state = { data: null, mode: "admin", saveTimer: null, editing: null, role: null, revIds: new Map() };
 
 const AR_DIGITS = ["٠","١","٢","٣","٤","٥","٦","٧","٨","٩"];
 const ar = (n) => String(n).replace(/\d/g, (d) => AR_DIGITS[+d]);
 const esc = (s = "") =>
   String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const uid = (p) => p + "-" + Math.random().toString(36).slice(2, 8);
+const uid = (p) => (window.crypto && crypto.randomUUID ? crypto.randomUUID() : p + "-" + Math.random().toString(36).slice(2, 10));
 const PENCIL =
   '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4l10-10a2.8 2.8 0 0 0-4-4L4 16v4Z"/></svg>';
 const TRASH =
@@ -515,6 +766,15 @@ const STORE_KEY = "almajd-library-v1";
 async function save() {
   clearTimeout(state.saveTimer);
   state.saveTimer = setTimeout(async () => {
+    if (sbOn()) {
+      try {
+        await sbSave(state.data);
+        toast("اتحفظ");
+      } catch (e) {
+        toast("مش قدرنا نحفظ: " + String(e.message).slice(0, 80));
+      }
+      return;
+    }
     if (!state.static) {
       try {
         const r = await fetch("/api/library", {
@@ -867,12 +1127,16 @@ function topBar() {
       <button class="mode-btn ${isAdmin ? "on" : ""}" data-act="toggle-mode">
         ${isAdmin ? "وضع الشيخ (قراءة)" : "رجوع للتعديل"}
       </button>
+      ${sbOn() ? `<button class="mode-btn" onclick="sbSignOut()">خروج</button>` : ""}
     </div>
   </header>`;
 }
 
 function footer() {
-  return `<div class="foot"><span>نسخة 2026-12-11 — البيانات بتتحفظ في المتصفح.</span>${state.mode === "admin" ? `<button class="link-btn" onclick="__resetData()">إرجاع البيانات الأصلية</button>` : ""}<span>معهد المجد</span></div>`;
+  const note = sbOn()
+    ? "نسخة 2026-12-12 — البيانات مشتركة على قاعدة بيانات سوبا بيز."
+    : "نسخة 2026-12-12 — البيانات بتتحفظ في المتصفح.";
+  return `<div class="foot"><span>${note}</span>${!sbOn() && state.mode === "admin" ? `<button class="link-btn" onclick="__resetData()">إرجاع البيانات الأصلية</button>` : ""}<span>معهد المجد</span></div>`;
 }
 
 window.__resetData = async function () {
@@ -1020,7 +1284,7 @@ document.addEventListener("click", (e) => {
     const f = findBook(el.dataset.book);
     const b = f.book;
     const n = (b.lessons.at(-1)?.n || 0) + 1;
-    b.lessons.push({ n, title: "", done: false, by: "", note: "" });
+    b.lessons.push({ id: uid("l"), n, title: "", done: false, by: "", note: "" });
     render();
     save();
     return;
@@ -1325,6 +1589,7 @@ function openNoteModal(book, lesson) {
 
 /* ---------------- boot ---------------- */
 async function boot() {
+  if (sbOn()) return sbBoot();
   let data = null;
   // 1) سيرفر محلي (بيحفظ في الملف)
   try {
