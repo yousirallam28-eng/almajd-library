@@ -479,7 +479,8 @@ async function sbSignOut() {
 
 async function sbRest(path, opts = {}) {
   const tok = await sbToken().catch(() => null);
-  const headers = { apikey: SB.key, Authorization: "Bearer " + tok, "content-type": "application/json", ...(opts.headers || {}) };
+  const headers = { apikey: SB.key, "content-type": "application/json", ...(opts.headers || {}) };
+  if (tok) headers.Authorization = "Bearer " + tok;
   const r = await fetch(SB.url + "/rest/v1/" + path, {
     method: opts.method || "GET",
     headers,
