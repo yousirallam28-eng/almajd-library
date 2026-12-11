@@ -449,6 +449,18 @@ body{min-height:100dvh}
   .mode-btn{padding:7px 11px}
   .who{order:-1}
 }
+
+/* ---------- شيل المربع الأزرق عند اللمس/التركيز ---------- */
+html{-webkit-tap-highlight-color:transparent}
+body,button,a,input,select,textarea,label,summary,[role="button"],.card,.mode-btn,.icon-btn,.done-btn,.note-btn{
+  -webkit-tap-highlight-color:transparent;
+  -webkit-touch-callout:none;
+}
+:focus{outline:none}
+button:focus,a:focus,[role="button"]:focus{outline:none;box-shadow:none}
+/* الكيبورد بس هو اللي يشوف إطار خفيف بلون التصميم */
+:focus-visible{outline:2px solid rgba(31,92,70,.5);outline-offset:2px}
+input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none}
 </style>
 </head>
 <body>
