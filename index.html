@@ -461,6 +461,74 @@ button:focus,a:focus,[role="button"]:focus{outline:none;box-shadow:none}
 /* الكيبورد بس هو اللي يشوف إطار خفيف بلون التصميم */
 :focus-visible{outline:2px solid rgba(31,92,70,.5);outline-offset:2px}
 input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none}
+
+/* ---------- حركات ناعمة: الزراير والتنقلات ---------- */
+:root{--dur-fast:.14s;--dur:.2s;--ease:cubic-bezier(.22,.68,.28,1)}
+
+/* الزراير: تغيّر ناعم في اللون + ضغطة صغيرة */
+.btn,.mode-btn,.icon-btn,.done-btn,.note-btn,.chip,.f-select,.by-select,.pencil{
+  transition:transform var(--dur-fast) var(--ease),
+             background-color var(--dur-fast) linear,
+             border-color var(--dur-fast) linear,
+             color var(--dur-fast) linear,
+             box-shadow var(--dur-fast) linear,
+             opacity var(--dur-fast) linear;
+}
+.btn:active,.mode-btn:active,.icon-btn:active,.done-btn:active,.note-btn:active,
+.chip:active,.f-select:active,.by-select:active,.pencil:active{transform:scale(.96)}
+
+@media (hover:hover) and (pointer:fine){
+  .btn:hover,.icon-btn:hover,.done-btn:hover,.note-btn:hover,.pencil:hover{transform:translateY(-1px)}
+  .btn:active,.icon-btn:active,.done-btn:active,.note-btn:active,.pencil:active{transform:translateY(0) scale(.97)}
+}
+
+/* الكروت والكتب */
+a.card,.sub-card,.lesson,.book{
+  transition:transform var(--dur) var(--ease),
+             box-shadow var(--dur) var(--ease),
+             border-color var(--dur) linear,
+             background-color var(--dur) linear;
+}
+@media (hover:hover) and (pointer:fine){
+  .lesson:hover,.sub-card:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(22,36,29,.07)}
+}
+
+/* علامة «تم» بتنط لما تتعلّم بس */
+@keyframes tickPop{0%{transform:scale(.55);opacity:.3}55%{transform:scale(1.2)}100%{transform:scale(1);opacity:1}}
+.done-btn .box.tick{animation:tickPop .26s var(--ease)}
+
+/* تنقّل بين الصفحات */
+@keyframes viewIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+#app>main.view-in{animation:viewIn .22s var(--ease) both}
+
+@keyframes riseIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+#app>main.view-in > *{animation:riseIn .24s var(--ease) both}
+#app>main.view-in > *:nth-child(2){animation-delay:.035s}
+#app>main.view-in > *:nth-child(3){animation-delay:.07s}
+#app>main.view-in > *:nth-child(4){animation-delay:.105s}
+#app>main.view-in > *:nth-child(n+5){animation-delay:.13s}
+
+/* النوافذ: دخول وخروج */
+@keyframes overlayIn{from{opacity:0}to{opacity:1}}
+@keyframes overlayOut{from{opacity:1}to{opacity:0}}
+@keyframes modalIn{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes modalOut{from{opacity:1;transform:none}to{opacity:0;transform:translateY(8px) scale(.98)}}
+.overlay{animation:overlayIn .16s linear both}
+.overlay .modal{animation:modalIn .22s var(--ease) both}
+.overlay.closing{animation:overlayOut .15s linear both}
+.overlay.closing .modal{animation:modalOut .15s ease-in both}
+
+/* شاشة الدخول */
+.login-panel{animation:modalIn .26s var(--ease) both}
+
+/* التنبيه */
+.toast{transition:opacity .18s var(--ease),transform .18s var(--ease);transform:translateY(8px)}
+.toast.show{transform:none}
+
+/* احترام إعداد تقليل الحركة */
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-delay:0s!important;transition-duration:.001ms!important}
+}
 </style>
 </head>
 <body>
@@ -889,7 +957,11 @@ function toast(msg) {
 
 /* ---------------- modal ---------------- */
 function closeModal() {
-  document.getElementById("modal-root").innerHTML = "";
+  const root = document.getElementById("modal-root");
+  const ov = root.querySelector(".overlay");
+  if (!ov || ov.classList.contains("closing")) { root.innerHTML = ""; return; }
+  ov.classList.add("closing");
+  setTimeout(() => { if (ov.parentNode) root.innerHTML = ""; }, 150);
 }
 function openModal({ title, sub = "", body = "", okLabel = "حفظ", onOk, hideOk = false, danger = false }) {
   const root = document.getElementById("modal-root");
@@ -1233,9 +1305,13 @@ function notFound() {
 }
 
 /* ---------------- router ---------------- */
+let lastHash = null;
+let pendingTick = null;
 function render() {
   const hash = location.hash.replace(/^#/, "") || "/";
   const app = document.getElementById("app");
+  const isNav = hash !== lastHash;
+  lastHash = hash;
   let html;
   if (hash === "/login" && sbOn()) { app.innerHTML = loginScreen(); return wireLogin(); }
   if (hash === "/" || hash === "") html = viewHome();
@@ -1243,6 +1319,14 @@ function render() {
   else if (hash.startsWith("/b/")) html = viewBook(hash.slice(3));
   else html = notFound();
   app.innerHTML = html;
+  const mainEl = app.querySelector("main");
+  if (mainEl && isNav) mainEl.classList.add("view-in");
+  if (pendingTick) {
+    const btn = app.querySelector(pendingTick);
+    const box = btn && btn.querySelector(".box");
+    if (box) box.classList.add("tick");
+    pendingTick = null;
+  }
   window.scrollTo(0, 0);
   const ti = app.querySelector(".title-input");
   if (ti) {
@@ -1293,6 +1377,7 @@ document.addEventListener("click", (e) => {
     if (f) {
       f.book.done = !f.book.done;
       if (!f.book.done) f.book.by = "";
+      pendingTick = f.book.done ? `[data-act="toggle-book"][data-book="${f.book.id}"]` : null;
       render();
       save();
     }
@@ -1305,6 +1390,7 @@ document.addEventListener("click", (e) => {
     if (l) {
       l.done = !l.done;
       if (!l.done) l.by = "";
+      pendingTick = l.done ? `[data-act="toggle-lesson"][data-book="${f.book.id}"][data-n="${l.n}"]` : null;
       render();
       save();
     }
