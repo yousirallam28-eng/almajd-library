@@ -1,0 +1,46 @@
+name: daily-backup
+
+on:
+  schedule:
+    - cron: "15 1 * * *"   # كل يوم 01:15 UTC (03:15 بتوقيت القاهرة)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Export every table to backups/<date>.json
+        env:
+          SUPABASE_URL: https://rstkuygxtuvkyigokixy.supabase.co
+          SUPABASE_KEY: sb_publishable_WMJ0mxT1MF9edU97Y81aog_glydhAOm
+        run: |
+          set -e
+          mkdir -p backups
+          FILE="backups/$(date -u +%Y-%m-%d).json"
+          {
+            printf '{\n'
+            printf '  "exported_at": "%s",\n' "$(date -u +%FT%TZ)"
+            for t in reviewers sheikhs science_columns books lessons; do
+              printf '  "%s": ' "$t"
+              curl -sS --fail \
+                -H "apikey: $SUPABASE_KEY" \
+                -H "Authorization: Bearer $SUPABASE_KEY" \
+                "$SUPABASE_URL/rest/v1/$t?select=*"
+              printf ',\n'
+            done
+            printf '  "note": "snapshot for restore; see README"\n}\n'
+          } > "$FILE"
+          echo "wrote $FILE ($(wc -c < "$FILE") bytes)"
+
+      - name: Commit the snapshot
+        run: |
+          git config user.name "almajd-backup"
+          git config user.email "backup@almajd-library.local"
+          git add backups
+          git commit -m "backup $(date -u +%F)" || echo "no changes"
+          git push
