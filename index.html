@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f6f1e7">
 <title>معهد المجد — مكتبة الشيوخ والكتب</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="مكتبة المجد">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -469,7 +474,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none}
 :root{--dur-fast:.14s;--dur:.2s;--ease:cubic-bezier(.22,.68,.28,1)}
 
 /* الزراير: تغيّر ناعم في اللون + ضغطة صغيرة */
-.btn,.mode-btn,.icon-btn,.done-btn,.note-btn,.chip,.f-select,.by-select,.pencil{
+.btn,.mode-btn,.install-btn,.icon-btn,.done-btn,.note-btn,.chip,.f-select,.by-select,.pencil{
   transition:transform var(--dur-fast) var(--ease),
              background-color var(--dur-fast) linear,
              border-color var(--dur-fast) linear,
@@ -477,7 +482,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none}
              box-shadow var(--dur-fast) linear,
              opacity var(--dur-fast) linear;
 }
-.btn:active,.mode-btn:active,.icon-btn:active,.done-btn:active,.note-btn:active,
+.btn:active,.mode-btn:active,.install-btn:active,.icon-btn:active,.done-btn:active,.note-btn:active,
 .chip:active,.f-select:active,.by-select:active,.pencil:active{transform:scale(.96)}
 
 @media (hover:hover) and (pointer:fine){
@@ -678,6 +683,25 @@ a.card:hover .chip.soft{background:var(--g100);border-color:var(--g200)}
 
 /* التنبيه */
 .toast{background:var(--g800)}
+
+/* ================= زرار تثبيت التطبيق ================= */
+.install-btn{
+  display:none;align-items:center;gap:6px;
+  border:1px solid var(--g600);background:var(--g50);color:var(--g700);
+  padding:8px 13px;border-radius:999px;font-size:13px;font-weight:600;line-height:1;
+  white-space:nowrap;flex:0 0 auto;
+}
+body.can-install .install-btn{display:inline-flex}
+.install-btn svg{display:block;flex:0 0 auto}
+.install-btn:hover{background:var(--g600);border-color:var(--g600);color:#fff}
+.install-btn:active{transform:scale(.96)}
+.login-wrap{position:relative}
+.login-top{position:absolute;top:16px;left:16px}
+@media (max-width:760px){
+  .install-btn{padding:7px 11px;font-size:12px;margin-inline-start:auto}
+}
+.inst-steps{margin:6px 0 0;padding-inline-start:20px;font-size:14px;line-height:2;color:var(--ink)}
+.inst-note{margin:12px 0 0;color:var(--muted);font-size:12.5px;line-height:1.7}
 </style>
 </head>
 <body>
@@ -862,6 +886,7 @@ async function sbSave(data) {
 /* ---------- screens ---------- */
 function loginScreen(msg = "") {
   return `<div class="login-wrap">
+    <div class="login-top">${installBtn()}</div>
     <div class="panel login-panel">
       <div class="login-logo"><img src="logo.svg" alt="معهد المجد" width="240"></div>
       <h2>تسجيل الدخول</h2>
@@ -958,6 +983,82 @@ const MARK =
 
 const MOVE =
   '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h11M4 8l3-3M4 8l3 3M20 16H9M20 16l-3-3M20 16l-3 3"/></svg>';
+
+/* ---------------- تثبيت التطبيق (PWA) ---------------- */
+const INSTALL_ICON =
+  '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5v10.5"/><path d="M7.6 9.9 12 14.3l4.4-4.4"/><path d="M4.5 19h15"/></svg>';
+const INSTALLED_KEY = "almajd-installed";
+const installState = { evt: null, installed: false, dismissed: false };
+const pwaStandalone = () =>
+  (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+const pwaIOS = () =>
+  /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+  (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+function installAvailable() {
+  if (installState.installed || pwaStandalone()) return false;
+  try {
+    if (localStorage.getItem(INSTALLED_KEY)) return false;
+  } catch (_) {}
+  return !!installState.evt || pwaIOS() || installState.dismissed;
+}
+function syncInstallBtn() {
+  if (document.body) document.body.classList.toggle("can-install", installAvailable());
+}
+function installBtn() {
+  return `<button class="install-btn" type="button" data-act="install">${INSTALL_ICON}<span>تثبيت</span></button>`;
+}
+function installHint() {
+  const body = pwaIOS()
+    ? `<ol class="inst-steps">
+      <li>اضغط زر المشاركة في شريط سفاري تحت.</li>
+      <li>اختار «إضافة إلى الشاشة الرئيسية».</li>
+      <li>اضغط «إضافة».</li>
+    </ol>
+    <p class="inst-note">لو مش لاقي زر المشاركة، افتح اللينك في سفاري مش جوه واتساب.</p>`
+    : `<ol class="inst-steps">
+      <li>افتح قائمة المتصفح (⋮).</li>
+      <li>اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».</li>
+    </ol>
+    <p class="inst-note">بعد التثبيت هيفتح زي أي تطبيق على الجهاز، والزرار ده هيختفي.</p>`;
+  openModal({ title: "تثبيت التطبيق", cancelLabel: "تمام", hideOk: true, body });
+}
+async function doInstall() {
+  const e = installState.evt;
+  if (!e) {
+    installHint();
+    return;
+  }
+  installState.evt = null;
+  try {
+    e.prompt();
+    const c = await e.userChoice;
+    if (!c || c.outcome !== "accepted") {
+      installState.dismissed = true;
+      syncInstallBtn();
+      return;
+    }
+  } catch (_) {
+    installState.dismissed = true;
+    syncInstallBtn();
+    return;
+  }
+  syncInstallBtn();
+}
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  installState.evt = e;
+  syncInstallBtn();
+});
+window.addEventListener("appinstalled", () => {
+  installState.installed = true;
+  installState.evt = null;
+  try {
+    localStorage.setItem(INSTALLED_KEY, "1");
+  } catch (_) {}
+  syncInstallBtn();
+  toast("اتثبت التطبيق");
+});
+syncInstallBtn();
 
 /* ---------------- data helpers ---------------- */
 function findSheikh(id) {
@@ -1113,7 +1214,7 @@ function closeModal() {
   ov.classList.add("closing");
   setTimeout(() => { if (ov.parentNode) root.innerHTML = ""; }, 150);
 }
-function openModal({ title, sub = "", body = "", okLabel = "حفظ", onOk, hideOk = false, danger = false }) {
+function openModal({ title, sub = "", body = "", okLabel = "حفظ", onOk, hideOk = false, danger = false, cancelLabel = "إلغاء" }) {
   const root = document.getElementById("modal-root");
   root.innerHTML = `
     <div class="overlay" data-close="1">
@@ -1123,7 +1224,7 @@ function openModal({ title, sub = "", body = "", okLabel = "حفظ", onOk, hideO
         ${body}
         <div class="row">
           ${hideOk ? "" : `<button class="btn ${danger ? "danger" : "primary"}" data-ok="1">${esc(okLabel)}</button>`}
-          <button class="btn" data-close="1">إلغاء</button>
+          <button class="btn" data-close="1">${esc(cancelLabel)}</button>
         </div>
       </div>
     </div>`;
@@ -1421,6 +1522,7 @@ function topBar() {
         ${isAdmin ? "وضع الشيخ (قراءة)" : "رجوع للتعديل"}
       </button>
       ${sbOn() && state.user ? `<span class="who">${esc(state.user)} · ${state.role === "viewer" ? "قراءة" : "محرر"}</span><button class="mode-btn" onclick="sbSignOut()">خروج</button>` : ""}
+      ${installBtn()}
     </div>
   </header>`;
 }
@@ -1473,6 +1575,7 @@ document.addEventListener("click", (e) => {
   if (act === "move-book") { openMove(el.dataset.book); return; }
   if (act === "add-sub") { addSub(el.dataset.book); return; }
   if (act === "reviewers") { openReviewers(); return; }
+  if (act === "install") { doInstall(); return; }
   if (act === "edit-title") {
     e.preventDefault();
     state.editing = { book: el.dataset.book, n: +el.dataset.n };
@@ -1907,6 +2010,14 @@ async function boot() {
 
 window.addEventListener("hashchange", render);
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal(); });
+
+/* تسجيل عامل الخدمة عشان المتصفح يعرض تثبيت التطبيق */
+if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  });
+}
+
 boot();
 </script>
 </body>
