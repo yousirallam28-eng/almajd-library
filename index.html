@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f6f1e7">
+<meta name="theme-color" content="#e9ece7">
 <title>معهد المجد — مكتبة الشيوخ والكتب</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="mobile-web-app-capable" content="yes">
@@ -707,6 +707,171 @@ body.can-install .install-btn{display:inline-flex}
 }
 .inst-steps{margin:6px 0 0;padding-inline-start:20px;font-size:14px;line-height:2;color:var(--ink)}
 .inst-note{margin:12px 0 0;color:var(--muted);font-size:12.5px;line-height:1.7}
+
+/* ================= الشكل العصري المبسّط ================= */
+:root{
+  --bg:#e9ece7;
+  --surface:#ffffff;
+  --ink:#0f1c17;
+  --muted:#5a6b62;
+  --line:#dfe5df;
+  --line-soft:#e8ede8;
+  --accent:#0a4a37;
+  --accent-deep:#073528;
+  --soft:#eaf1ec;
+  --gold:#a8843c;
+  --radius:18px;
+  --g50:#f2f6f3;
+  --g100:#e4eee8;
+  --g200:#cfdfd6;
+  --g300:#a8c4b5;
+  --g400:#7aa793;
+  --g500:#4a8a6f;
+  --g600:#0a4a37;
+  --g700:#073528;
+  --g800:#052a20;
+  --shadow-1:0 1px 2px rgba(5,42,32,.05);
+  --shadow-2:0 10px 28px rgba(5,42,32,.09);
+  --shadow-3:0 28px 64px rgba(5,42,32,.28);
+}
+
+/* مساحات أوسع وخط أوضح */
+body{font-size:15.5px;line-height:1.7}
+.app{padding:0 22px 88px}
+.top{border-bottom:none;padding:20px 0 6px;margin-bottom:26px}
+.brand b{font-size:17.5px;font-weight:700;letter-spacing:-.2px}
+.mark{width:42px;height:42px;border-radius:13px}
+
+/* أزرار بلا حدود: بس خلفية ناعمة */
+.mode-btn{border:none;background:transparent;color:var(--muted);padding:8px 12px;font-weight:500}
+.mode-btn:hover{background:rgba(10,74,55,.07);color:var(--accent)}
+.mode-btn.on{background:var(--accent);border:none;color:#fff;box-shadow:0 2px 10px rgba(7,53,40,.22)}
+.who{background:var(--surface);border:none}
+
+/* العناوين: هرمية أوضح */
+.eyebrow{display:none}
+.hero{margin-bottom:30px}
+.hero h1{font-size:34px;line-height:1.28;letter-spacing:-.8px;font-weight:700}
+.hero p{font-size:14.5px;color:var(--muted);max-width:560px}
+.page-head h1{font-size:29px;letter-spacing:-.6px}
+.page-head .sub{font-size:13px;margin-top:4px}
+.crumbs{font-size:12.5px;margin-bottom:14px;color:var(--muted)}
+.page-rule{display:none}
+.section-head{margin-bottom:14px}
+.section-head h2,.list-head h2{font-size:16px;font-weight:700;letter-spacing:-.2px}
+.list-head{margin:34px 0 16px}
+
+/* الكروت: بلا إطار، ظل خفيف، زوايا أوسع */
+.card,.col,.panel,.lesson{
+  border:none;border-radius:var(--radius);background:var(--surface);
+  box-shadow:var(--shadow-1);
+}
+.card{padding:22px}
+a.card:hover{box-shadow:var(--shadow-2);transform:translateY(-2px)}
+.card.add{background:transparent;box-shadow:none;border:1px dashed var(--line)}
+.card.add:hover{border-color:var(--accent);background:rgba(10,74,55,.04)}
+.card .card-name{font-size:18.5px;letter-spacing:-.2px;margin-bottom:6px}
+.card .card-meta{font-size:12.5px;margin-bottom:14px}
+.col{padding:18px 18px 16px}
+.col > header{border-bottom:none;padding-bottom:0;margin-bottom:4px}
+.col h3{font-size:14.5px;font-weight:700}
+.col .hint{background:var(--soft);border:none;border-radius:12px;color:var(--muted)}
+.panel{padding:20px;margin-bottom:16px}
+.panel h2{font-size:14.5px;font-weight:700}
+
+/* الشرائح والوسوم */
+.chip{border:none;background:var(--soft);color:var(--accent);font-size:11.5px;padding:4px 11px;font-weight:500}
+.chip.soft{background:#f1f4f1;color:var(--muted)}
+
+/* الشريط */
+.bar{height:4px;background:#e4e9e4}
+.bar i{background:var(--accent)}
+
+/* الدروس */
+.grid.lessons{gap:10px}
+.lesson{padding:14px;border-radius:14px;gap:11px}
+.lesson.is-done{background:var(--soft);box-shadow:none}
+.num{background:#f2f5f2;color:var(--muted);font-weight:700;border-radius:10px;width:29px;height:29px}
+.lesson.is-done .num{background:var(--accent);color:#fff}
+.lesson-title{font-size:13.5px;font-weight:600;letter-spacing:-.1px}
+.lesson-title.empty{color:#9aa8a0;font-weight:400}
+
+/* أزرار الحالة */
+.done-btn,.by-select,.note-btn{border:none;background:#f2f5f2;color:var(--muted)}
+.done-btn .box{border-color:#c9d2cc;background:#fff}
+.done-btn.is-done{background:var(--accent);color:#fff;font-weight:600}
+.done-btn.is-done .box{background:rgba(255,255,255,.22);border-color:rgba(255,255,255,.45);color:#fff}
+.by-select.set{background:var(--soft);color:var(--accent-deep)}
+.note-btn.has{background:var(--soft);color:var(--accent-deep)}
+
+/* الأزرار العامة */
+.btn{border:none;background:#f2f5f2;font-weight:500}
+.btn:hover{background:#e9eeea}
+.btn.primary{background:var(--accent);color:#fff}
+.btn.primary:hover{background:var(--accent-deep)}
+.btn.small{background:var(--soft);color:var(--accent-deep)}
+.btn.ghost{border:1px dashed var(--line);background:transparent}
+
+/* الحقول */
+.notes-area,.modal input[type=text],.modal input[type=number],.modal textarea,.login-panel input{
+  border:none;background:#f4f7f4;border-radius:12px;
+}
+.notes-area:focus,.modal input:focus,.modal textarea:focus,.login-panel input:focus{
+  background:#fff;box-shadow:0 0 0 2px rgba(10,74,55,.18);
+}
+.pencil{background:transparent;color:#a7b3ac}
+.book:hover .pencil{background:var(--soft);color:var(--accent)}
+.book{border-radius:12px;padding:10px 11px}
+.book:hover{background:#f6f8f6}
+.subs{border-inline-start:none;padding-inline-start:0;margin-top:8px}
+
+/* المودالات */
+.overlay{background:rgba(9,26,20,.55);backdrop-filter:blur(2px)}
+.modal{border-radius:20px;padding:24px;box-shadow:var(--shadow-3)}
+.modal h3{font-size:16.5px;font-weight:700}
+
+/* الدخول */
+.login-panel{border:none;border-radius:22px;padding:30px 24px;box-shadow:var(--shadow-2)}
+.login-panel h2{font-size:19px;font-weight:700;letter-spacing:-.3px}
+.login-panel label{font-size:12.5px;font-weight:500}
+
+/* شاشة أصغر */
+@media (max-width:760px){
+  .app{padding:0 16px 72px}
+  .top{padding:14px 0 4px;margin-bottom:18px}
+  .hero h1{font-size:27px;letter-spacing:-.5px}
+  .page-head h1{font-size:23px;letter-spacing:-.4px}
+  .card{padding:18px;border-radius:16px}
+  .col{padding:15px}
+  .lesson{padding:13px;border-radius:13px}
+  .list-head{margin:26px 0 12px}
+  .login-panel{padding:26px 20px;border-radius:20px}
+}
+
+/* ضبط أخير */
+.hero h1,.page-head h1{text-wrap:balance}
+.install-btn{border:none;background:var(--soft);color:var(--accent-deep);font-weight:600}
+.install-btn:hover{background:var(--accent);color:#fff}
+.done-btn.is-done{background:var(--soft);color:var(--accent-deep)}
+.done-btn.is-done .box{background:var(--accent);border-color:var(--accent);color:#fff}
+@media (max-width:760px){
+  .hero h1{font-size:25px}
+}
+.done-btn.is-done{background:#fff;color:var(--accent-deep);box-shadow:0 1px 2px rgba(5,42,32,.06)}
+.lesson.is-done .note-btn{background:#fff}
+
+/* ================= الحالتان: لسه / تم ================= */
+/* لسه: بلا أي تعبئة، مربع فاضي بحد رمادي، والنص باهت */
+.done-btn{background:transparent;box-shadow:none;color:#66756d;font-weight:500}
+.done-btn:hover{background:#f1f5f2;color:var(--accent-deep)}
+.done-btn .box{background:transparent;border:1.5px solid #b3c0b8;color:transparent}
+/* تم: حبة بيضاء + مربع أخضر مليان بعلامة صح بيضاء */
+.done-btn.is-done{background:#fff;color:var(--accent-deep);font-weight:700;box-shadow:0 1px 3px rgba(5,42,32,.12)}
+.done-btn.is-done .box{background:var(--accent);border:1.5px solid var(--accent);color:#fff}
+
+/* زرار التثبيت: سطح باين إنه زرار، بنفس مقاسه بالظبط */
+.install-btn{background:#fff;color:var(--accent-deep);font-weight:600;box-shadow:0 1px 2px rgba(5,42,32,.12)}
+.install-btn:hover{background:var(--accent);color:#fff;box-shadow:0 2px 10px rgba(7,53,40,.22)}
 </style>
 </head>
 <body>
