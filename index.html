@@ -974,46 +974,44 @@ const byPos = (a, b) => (a.position || 0) - (b.position || 0);
 
 async function sbLoad() {
   const [sheikhs, reviewers] = await Promise.all([
-    sbRest("sheikhs?select=id,name,position,science_columns(id,title,position,books(id,title,position,done,note,reviewer_id,parent_id,lessons(id,position,title,done,note,reviewer_id)))&order=position"),
+    sbRest("sheikhs?select=id,name,position,books(id,title,position,done,note,reviewer_id,parent_id)&order=position"),
     sbRest("reviewers?select=id,name,position&order=position"),
   ]);
   const revById = new Map((reviewers || []).map((r) => [r.id, r.name]));
   const revOf = (id) => (id ? revById.get(id) || "" : "");
+  /* الكتب بتيجي مسطّحة من القاعدة، وبنرجّع الشروح تحت الكتاب اللي هي شرح عليه */
+  const tree = (rows) => {
+    const kids = new Map();
+    (rows || []).sort(byPos).forEach((b) => {
+      const k = b.parent_id || "root";
+      if (!kids.has(k)) kids.set(k, []);
+      kids.get(k).push(b);
+    });
+    const mk = (b) => ({
+      id: b.id,
+      name: b.title,
+      note: b.note || "",
+      done: !!b.done,
+      by: revOf(b.reviewer_id),
+      books: (kids.get(b.id) || []).map(mk),
+    });
+    return (kids.get("root") || []).map(mk);
+  };
   return {
-    institute: { name: "معهد المجد", tagline: "مكتبة الشيوخ والكتب والدروس" },
+    institute: { name: "معهد المجد", tagline: "مكتبة الشيوخ والكتب" },
     reviewers: (reviewers || []).map((r) => r.name),
     _rev: reviewers || [],
     sheikhs: (sheikhs || []).sort(byPos).map((s) => ({
       id: s.id,
       name: s.name,
-      columns: (s.science_columns || []).sort(byPos).map((c) => {
-        const all = (c.books || []).sort(byPos);
-        const kids = new Map();
-        all.forEach((b) => {
-          const k = b.parent_id || "root";
-          if (!kids.has(k)) kids.set(k, []);
-          kids.get(k).push(b);
-        });
-        const mk = (b) => ({
-          id: b.id,
-          name: b.title,
-          note: b.note || "",
-          done: !!b.done,
-          by: revOf(b.reviewer_id),
-          lessons: (b.lessons || []).sort(byPos).map((l) => ({
-            id: l.id, n: l.position, title: l.title || "", done: !!l.done, by: revOf(l.reviewer_id), note: l.note || "",
-          })),
-          books: (kids.get(b.id) || []).map(mk),
-        });
-        return { id: c.id, title: c.title, books: (kids.get("root") || []).map(mk) };
-      }),
+      books: tree(s.books),
     })),
   };
 }
 
 async function sbSave(data) {
   const rid = (name) => (name ? state.revIds.get(name) || null : null);
-  const S = [], C = [], B = [], L = [], R = [];
+  const S = [], B = [], R = [];
   (data.reviewers || []).forEach((name, i) => {
     let id = state.revIds.get(name);
     if (!id) { id = uid("r"); state.revIds.set(name, id); }
@@ -1021,15 +1019,11 @@ async function sbSave(data) {
   });
   (data.sheikhs || []).forEach((s, si) => {
     S.push({ id: s.id, name: s.name, position: si });
-    (s.columns || []).forEach((c, ci) => {
-      C.push({ id: c.id, sheikh_id: s.id, title: c.title, position: ci });
-      const walk = (list, parentId) => (list || []).forEach((b, bi) => {
-        B.push({ id: b.id, column_id: c.id, parent_id: parentId, title: b.name || "", position: bi, done: !!b.done, note: b.note || "", reviewer_id: rid(b.by) });
-        (b.lessons || []).forEach((l) => L.push({ id: l.id, book_id: b.id, position: l.n, title: l.title || "", done: !!l.done, note: l.note || "", reviewer_id: rid(l.by) }));
-        walk(b.books, b.id);
-      });
-      walk(c.books, null);
+    const walk = (list, parentId) => (list || []).forEach((b, bi) => {
+      B.push({ id: b.id, sheikh_id: s.id, parent_id: parentId, title: b.name || "", position: bi, done: !!b.done, note: b.note || "", reviewer_id: rid(b.by) });
+      walk(b.books, b.id);
     });
+    walk(s.books, null);
   });
 
   const up = (table, rows) =>
@@ -1043,12 +1037,8 @@ async function sbSave(data) {
 
   await up("reviewers", R);
   await up("sheikhs", S);
-  await up("science_columns", C);
   await up("books", B);
-  await up("lessons", L);
-  await prune("lessons", L);
   await prune("books", B);
-  await prune("science_columns", C);
   await prune("sheikhs", S);
   await prune("reviewers", R);
 }
@@ -1141,6 +1131,8 @@ const state = { data: null, mode: "admin", saveTimer: null, editing: null, role:
 
 const AR_DIGITS = ["٠","١","٢","٣","٤","٥","٦","٧","٨","٩"];
 const ar = (n) => String(n).replace(/\d/g, (d) => AR_DIGITS[+d]);
+/* «٢ شرحان» غلط، فالمثنى بيتكتب لوحده */
+const numP = (n, f) => (n === 2 ? f(2) : `${ar(n)} ${f(n)}`);
 const esc = (s = "") =>
   String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const uid = (p) => (window.crypto && crypto.randomUUID ? crypto.randomUUID() : p + "-" + Math.random().toString(36).slice(2, 10));
@@ -1236,14 +1228,13 @@ function findSheikh(id) {
 }
 function findBook(id) {
   let out = null;
-  const walk = (books, sheikh, column, parent) => {
+  const walk = (books, sheikh, parent) => {
     for (const b of books || []) {
-      if (b.id === id) out = { book: b, sheikh, column, parent };
-      if (b.books && b.books.length) walk(b.books, sheikh, column, b);
+      if (b.id === id) out = { book: b, sheikh, parent };
+      if (b.books && b.books.length) walk(b.books, sheikh, b);
     }
   };
-  for (const s of state.data.sheikhs)
-    for (const c of s.columns) walk(c.books, s, c, null);
+  for (const s of state.data.sheikhs) walk(s.books, s, null);
   return out;
 }
 function countBooks(books) {
@@ -1251,45 +1242,29 @@ function countBooks(books) {
   for (const b of books || []) n += 1 + countBooks(b.books);
   return n;
 }
-/* أين الكتاب بالظبط: القايمة اللي هو فيها + الأب + العمود */
+/* أين الكتاب بالظبط: القايمة اللي هو فيها + الأب + الشيخ */
 function locateBook(id) {
   let out = null;
-  for (const sh of state.data.sheikhs)
-    for (const col of sh.columns) {
-      const rec = (list, parent) => {
-        for (let i = 0; i < list.length; i++) {
-          const b = list[i];
-          if (b.id === id) out = { book: b, parent, list, index: i, sheikh: sh, column: col };
-          if (b.books && b.books.length) rec(b.books, b);
-        }
-      };
-      rec(col.books, null);
-    }
+  for (const sh of state.data.sheikhs) {
+    const rec = (list, parent) => {
+      for (let i = 0; i < list.length; i++) {
+        const b = list[i];
+        if (b.id === id) out = { book: b, parent, list, index: i, sheikh: sh };
+        if (b.books && b.books.length) rec(b.books, b);
+      }
+    };
+    rec(sh.books, null);
+  }
   return out;
 }
-function findColumn(sheikhId, colId) {
-  const sh = findSheikh(sheikhId);
-  return sh ? sh.columns.find((c) => c.id === colId) : null;
-}
 function bookTotals(b) {
-  let lessons = 0, subs = 0;
-  lessons += (b.lessons || []).length;
-  for (const c of b.books || []) {
-    const t = bookTotals(c);
-    lessons += t.lessons;
-    subs += 1 + t.subs;
-  }
-  return { lessons, subs };
+  let subs = 0;
+  for (const c of b.books || []) subs += 1 + bookTotals(c).subs;
+  return { subs };
 }
-function renumber(book) {
-  (book.lessons || []).forEach((l, i) => (l.n = i + 1));
-}
+/* الكتاب نفسه + شروحه: كل واحد فيهم بيتحسب بند */
 function bookStats(b) {
-  if (b.lessons && b.lessons.length) {
-    const done = b.lessons.filter((l) => l.done).length;
-    return { done, total: b.lessons.length };
-  }
-  let done = 0, total = 0;
+  let done = b.done ? 1 : 0, total = 1;
   for (const c of b.books || []) {
     const s = bookStats(c);
     done += s.done; total += s.total;
@@ -1298,14 +1273,12 @@ function bookStats(b) {
 }
 function sheikhStats(s) {
   let books = 0, done = 0, total = 0;
-  for (const c of s.columns) {
-    books += countBooks(c.books);
-    for (const b of c.books) {
-      const st = bookStats(b);
-      done += st.done; total += st.total;
-    }
+  for (const b of s.books || []) {
+    books += 1 + countBooks(b.books);
+    const st = bookStats(b);
+    done += st.done; total += st.total;
   }
-  return { books, done, total, columns: s.columns.length };
+  return { books, done, total };
 }
 const pct = (d, t) => (t ? Math.round((d / t) * 100) : 0);
 
@@ -1317,9 +1290,7 @@ function pl(n, one, two, few, many) {
   return many;
 }
 const P = {
-  lesson: (n) => pl(n, "درس", "درسان", "دروس", "درسًا"),
   book: (n) => pl(n, "كتاب", "كتابان", "كتب", "كتابًا"),
-  col: (n) => pl(n, "عمود", "عمودان", "أعمدة", "عمودًا"),
   sheikh: (n) => pl(n, "شيخ", "شيخان", "شيوخ", "شيخًا"),
   sharh: (n) => pl(n, "شرح", "شرحان", "شروح", "شرحًا"),
 };
@@ -1430,11 +1401,12 @@ function bySelect(current, act, attrs) {
 /* ---------------- views ---------------- */
 function viewHome() {
   const d = state.data;
-  const total = { books: 0, lessons: 0 };
+  const total = { books: 0, done: 0, all: 0 };
   for (const s of d.sheikhs) {
     const st = sheikhStats(s);
     total.books += st.books;
-    total.lessons += st.total;
+    total.done += st.done;
+    total.all += st.total;
   }
   const cards = d.sheikhs
     .map((s) => {
@@ -1442,8 +1414,7 @@ function viewHome() {
       return `
       <a class="card" href="#/s/${s.id}">
         <p class="card-name">${esc(s.name)}</p>
-        <p class="card-meta">${ar(st.columns)} ${P.col(st.columns)} · ${ar(st.books)} ${P.book(st.books)}${st.total ? ` · ${ar(st.total)} ${P.lesson(st.total)}` : ""}</p>
-        <div class="chips">${s.columns.slice(0, 3).map((c) => `<span class="chip soft">${esc(c.title)}</span>`).join("")}${s.columns.length > 3 ? `<span class="chip soft">+${ar(s.columns.length - 3)}</span>` : ""}</div>
+        <p class="card-meta">${numP(st.books, P.book)}</p>
         <div class="card-progress">
           <div class="bar"><i style="width:${pct(st.done, st.total)}%"></i></div>
           <p class="card-note">
@@ -1467,16 +1438,15 @@ function viewHome() {
       <p class="eyebrow">${esc(d.institute.name)}</p>
       <h1>${esc(d.institute.tagline)}</h1>
       <div class="hero-stats">
-        <span><b>${ar(d.sheikhs.length)}</b> ${P.sheikh(d.sheikhs.length)}</span>
+        <span>${numP(d.sheikhs.length, P.sheikh)}</span>
         <span class="dot">·</span>
-        <span><b>${ar(total.books)}</b> ${P.book(total.books)}</span>
-        <span class="dot">·</span>
-        <span><b>${ar(total.lessons)}</b> ${P.lesson(total.lessons)}</span>
+        <span>${numP(total.books, P.book)}</span>
+        ${total.all ? `<span class="dot">·</span><span><b>${ar(total.done)}</b> من <b>${ar(total.all)}</b> تم</span>` : ""}
       </div>
     </section>
     <div class="section-head">
       <h2>الشيوخ</h2>
-      <span class="count">${ar(d.sheikhs.length)} ${P.sheikh(d.sheikhs.length)}</span>
+      <span class="count">${numP(d.sheikhs.length, P.sheikh)}</span>
     </div>
     ${d.sheikhs.length === 0 ? `<p class="empty-hint">لسه مفيش شيوخ.</p>` : ""}
     <div class="grid sheikhs">${cards}${addCard}</div>
@@ -1488,17 +1458,15 @@ function bookRow(b, sheikh) {
   const subs = (b.books || []).length
     ? `<div class="subs">${b.books.map((c) => bookRow(c, sheikh)).join("")}</div>`
     : "";
-  const hasLessons = (b.lessons || []).length > 0;
-  const meta = [
-    hasLessons ? `${ar(st.total)} ${P.lesson(st.total)}` : b.books && b.books.length ? `${ar(b.books.length)} ${P.sharh(b.books.length)}` : "لسه فاضي",
-  ];
+  const n = countBooks(b.books);
+  const meta = n ? numP(n, P.sharh) : "";
   return `
   <div class="book">
     <div class="book-row">
       <a class="book-main" href="#/b/${b.id}">
         <span class="book-name">${esc(b.name)}</span>
-        <span class="book-sub">${meta.join(" · ")}
-          ${st.total ? `<span class="bar"><i style="width:${pct(st.done, st.total)}%"></i></span><span>${ar(st.done)}/${ar(st.total)}</span>` : ""}
+        <span class="book-sub">${meta}
+          ${st.total > 1 ? `<span class="bar"><i style="width:${pct(st.done, st.total)}%"></i></span><span>${ar(st.done)}/${ar(st.total)}</span>` : ""}
           ${b.note ? `<span class="chip" data-act="open-note" data-book="${b.id}">ملاحظة</span>` : ""}
         </span>
       </a>
@@ -1508,7 +1476,6 @@ function bookRow(b, sheikh) {
              ${bySelect(b.by || "", "set-book-by", `data-book="${b.id}"`)}
              <span class="row-tools">
                <button class="icon-btn" data-act="rename" data-kind="book" data-id="${b.id}" title="تعديل الاسم">${PENCIL}</button>
-               <button class="icon-btn" data-act="move-book" data-book="${b.id}" title="نقل لعمود تاني">${MOVE}</button>
                <button class="icon-btn danger" data-act="del-book" data-book="${b.id}" title="حذف الكتاب">${TRASH}</button>
              </span>
            </div>`
@@ -1522,29 +1489,6 @@ function viewSheikh(id) {
   const s = findSheikh(id);
   if (!s) return notFound();
   const st = sheikhStats(s);
-  const cols = s.columns
-    .map(
-      (c) => `
-    <section class="col">
-      <header>
-        <h3>${esc(c.title)}</h3>
-        <div class="col-right">
-          <span class="count">${ar(countBooks(c.books))} ${P.book(countBooks(c.books))}</span>
-          ${state.mode === "admin" ? `<span class="row-tools">
-            <button class="icon-btn" data-act="rename" data-kind="column" data-id="${c.id}" title="تعديل اسم العمود">${PENCIL}</button>
-            <button class="icon-btn danger" data-act="del-column" data-sheikh="${s.id}" data-column="${c.id}" title="حذف العمود">${TRASH}</button>
-          </span>` : ""}
-        </div>
-      </header>
-      ${c.hint ? `<p class="hint">${esc(c.hint)}</p>` : ""}
-      <div class="books">${c.books.map((b) => bookRow(b, s)).join("")}</div>
-      ${state.mode === "admin"
-        ? `<button class="btn ghost" data-act="add-book" data-sheikh="${s.id}" data-column="${c.id}">＋ إضافة كتاب في ${esc(c.title)}</button>`
-        : ""}
-    </section>`
-    )
-    .join("");
-
   return `
   ${topBar()}
   <main>
@@ -1554,64 +1498,52 @@ function viewSheikh(id) {
     <div class="page-head">
       <div>
         <h1>${esc(s.name)}${state.mode === "admin" ? `<span class="h-tools"><button class="icon-btn" data-act="rename" data-kind="sheikh" data-id="${s.id}" title="تعديل الاسم">${PENCIL}</button><button class="icon-btn danger" data-act="del-sheikh" data-sheikh="${s.id}" title="حذف الشيخ">${TRASH}</button></span>` : ""}</h1>
-        <p class="sub">${ar(st.columns)} ${P.col(st.columns)} · ${ar(st.books)} ${P.book(st.books)} · ${ar(st.total)} ${P.lesson(st.total)}</p>
+        <p class="sub">${numP(st.books, P.book)}</p>
       </div>
       <div class="head-actions">
-        ${state.mode === "admin" ? `<button class="btn small" data-act="add-column" data-sheikh="${s.id}">＋ عمود جديد</button>` : ""}
+        ${state.mode === "admin" ? `<button class="btn small" data-act="add-book" data-sheikh="${s.id}">＋ كتاب جديد</button>` : ""}
         <div class="stat">
-          <span class="lbl">${st.total ? `${ar(st.done)} من ${ar(st.total)} تم` : "لسه مفيش دروس"}</span>
+          <span class="lbl">${st.total ? `${ar(st.done)} من ${ar(st.total)} تم` : "لسه مفيش كتب"}</span>
           <span class="bar"><i style="width:${pct(st.done, st.total)}%"></i></span>
         </div>
       </div>
     </div>
     <div class="page-rule"></div>
-    <div class="cols">${cols}</div>
-  </main>`;
-}
-
-function lessonCard(l, bookId) {
-  const editing = state.editing && state.editing.book === bookId && state.editing.n === l.n;
-  const title = editing
-    ? `<input class="title-input" data-act="title-input" data-book="${bookId}" data-n="${l.n}" value="${esc(l.title)}" placeholder="عنوان الدرس">`
-    : `<span class="lesson-title ${l.title ? "" : "empty"}"${state.mode === "admin" ? ` data-act="edit-title" data-book="${bookId}" data-n="${l.n}" title="اضغط لتعديل العنوان"` : ""}>${l.title ? esc(l.title) : "العنوان لسه"}</span>`;
-  return `
-  <article class="lesson ${l.done ? "is-done" : ""}">
-    <div class="lesson-top">
-      <span class="num">${ar(l.n)}</span>
-      ${title}
-      ${state.mode === "admin" ? `<span class="row-tools lesson-tools"><button class="icon-btn danger" data-act="del-lesson" data-book="${bookId}" data-n="${l.n}" title="حذف الدرس">${TRASH}</button></span>` : ""}
-    </div>
-    <div class="lesson-foot">
+    <section class="col">
+      ${s.books && s.books.length
+        ? `<div class="books">${s.books.map((b) => bookRow(b, s)).join("")}</div>`
+        : `<p class="notes-empty">لسه مفيش كتب عند ${esc(s.name)}.</p>`}
       ${state.mode === "admin"
-        ? `<div class="ctrl">
-             ${doneBtn(!!l.done, "toggle-lesson", `data-book="${bookId}" data-n="${l.n}"`)}
-             ${bySelect(l.by || "", "set-lesson-by", `data-book="${bookId}" data-n="${l.n}"`)}
-           </div>
-           <button class="note-btn ${l.note ? "has" : ""}" data-act="lesson-note" data-book="${bookId}" data-n="${l.n}">ملاحظات</button>`
-        : `<div class="ctrl">${l.done ? `<span class="chip">✓ تم${l.by ? ` · ${esc(l.by)}` : ""}</span>` : `<span class="chip">لسه</span>`}</div>
-           ${l.note ? `<button class="note-btn has" data-act="lesson-note" data-book="${bookId}" data-n="${l.n}">ملاحظات</button>` : ""}`}
-    </div>
-  </article>`;
+        ? `<button class="btn ghost" data-act="add-book" data-sheikh="${s.id}">＋ إضافة كتاب</button>`
+        : ""}
+    </section>
+  </main>`;
 }
 
 function viewBook(id) {
   const found = findBook(id);
   if (!found) return notFound();
-  const { book, sheikh, column, parent } = found;
+  const { book, sheikh, parent } = found;
   const st = bookStats(book);
-  const lessons = book.lessons || [];
   const subs = book.books || [];
 
-  const notesBlock =
+  const statusBlock =
     state.mode === "admin"
-      ? `<div class="panel">
-           <h2>ملاحظات الكتاب</h2>
-           <textarea class="notes-area" data-act="book-notes" data-book="${book.id}" placeholder="اكتب ملاحظات الكتاب هنا…">${esc(book.note || "")}</textarea>
+      ? `<div class="ctrl" style="margin:0 0 12px">
+           ${doneBtn(!!book.done, "toggle-book", `data-book="${book.id}"`)}
+           ${bySelect(book.by || "", "set-book-by", `data-book="${book.id}"`)}
          </div>`
-      : `<div class="panel">
-           <h2>ملاحظات الكتاب</h2>
-           ${book.note ? `<p class="notes-read">${esc(book.note)}</p>` : `<p class="notes-empty">مفيش ملاحظات على الكتاب.</p>`}
-         </div>`;
+      : `<p style="margin:0 0 12px">${book.done ? `<span class="chip">✓ تم${book.by ? ` · ${esc(book.by)}` : ""}</span>` : `<span class="chip">لسه</span>`}</p>`;
+
+  const notesBlock = `<div class="panel">
+      <h2>ملاحظات الكتاب</h2>
+      ${statusBlock}
+      ${state.mode === "admin"
+        ? `<textarea class="notes-area" data-act="book-notes" data-book="${book.id}" placeholder="اكتب ملاحظات الكتاب هنا…">${esc(book.note || "")}</textarea>`
+        : book.note
+          ? `<p class="notes-read">${esc(book.note)}</p>`
+          : `<p class="notes-empty">مفيش ملاحظات على الكتاب.</p>`}
+    </div>`;
 
   return `
   ${topBar()}
@@ -1625,30 +1557,16 @@ function viewBook(id) {
     <div class="page-head">
       <div>
         <h1>${esc(book.name)}${state.mode === "admin" ? `<span class="h-tools"><button class="icon-btn" data-act="rename" data-kind="book" data-id="${book.id}" title="تعديل الاسم">${PENCIL}</button><button class="icon-btn danger" data-act="del-book" data-book="${book.id}" title="حذف الكتاب">${TRASH}</button></span>` : ""}</h1>
-        <p class="sub">${esc(column.title)} · ${ar(lessons.length)} ${P.lesson(lessons.length)}</p>
+        <p class="sub">${esc(sheikh.name)}${subs.length ? ` · ${numP(subs.length, P.sharh)}` : ""}</p>
       </div>
       <div class="stat">
-        <span class="lbl">${st.total ? `${ar(st.done)} من ${ar(st.total)} تم` : "لسه مفيش دروس"}</span>
-        <span class="bar"><i style="width:${pct(st.done, st.total)}%"></i></span>
+        <span class="lbl">${st.total > 1 ? `${ar(st.done)} من ${ar(st.total)} تم` : book.done ? "تم" : "لسه"}</span>
+        ${st.total > 1 ? `<span class="bar"><i style="width:${pct(st.done, st.total)}%"></i></span>` : ""}
       </div>
     </div>
     <div class="page-rule"></div>
 
     ${notesBlock}
-
-    <div class="list-head">
-      <h2>الدروس</h2>
-      <div class="right">
-        <span class="count">${ar(st.done)} من ${ar(st.total)} تم</span>
-        ${state.mode === "admin"
-          ? `<button class="btn small" data-act="bulk-lessons" data-book="${book.id}">تعديل الدروس</button>
-             <button class="btn small primary" data-act="add-lesson" data-book="${book.id}">＋ درس</button>`
-          : ""}
-      </div>
-    </div>
-    ${lessons.length
-      ? `<div class="grid lessons">${lessons.map((l) => lessonCard(l, book.id)).join("")}</div>`
-      : `<div class="panel"><p class="notes-empty">مفيش دروس في الكتاب ده لسه.</p></div>`}
 
     <div class="list-head">
       <h2>شروح على الكتاب</h2>
@@ -1657,24 +1575,8 @@ function viewBook(id) {
       </div>
     </div>
     ${subs.length
-      ? `<div class="grid lessons">${subs
-          .map(
-            (c) => `<div class="lesson sub-card">
-              <a class="lesson-top" href="#/b/${c.id}">
-                <span class="num">شرح</span>
-                <span class="lesson-title">${esc(c.name)}</span>
-              </a>
-              <div class="lesson-foot">
-                <span class="chip">${ar(bookStats(c).done)} / ${ar(bookStats(c).total)} تم</span>
-                ${state.mode === "admin" ? `<span class="row-tools">
-                  <button class="icon-btn" data-act="rename" data-kind="book" data-id="${c.id}" title="تعديل الاسم">${PENCIL}</button>
-                  <button class="icon-btn danger" data-act="del-book" data-book="${c.id}" title="حذف الشرح">${TRASH}</button>
-                </span>` : ""}
-              </div>
-            </div>`
-          )
-          .join("")}</div>`
-      : state.mode === "admin" ? `<p class="notes-empty">مفيش شروح على الكتاب ده.</p>` : ""}
+      ? `<div class="books">${subs.map((c) => bookRow(c, sheikh)).join("")}</div>`
+      : `<p class="notes-empty">مفيش شروح على الكتاب ده.</p>`}
   </main>`;
 }
 
@@ -1724,8 +1626,6 @@ function restoreScroll(y) {
    عشان لو المحتوى فوقه زاد أو قلّ ما يتزحلقش */
 function anchorKey(el) {
   if (!el) return null;
-  const t = el.querySelector('[data-act="toggle-lesson"]');
-  if (t) return { sel: `[data-act="toggle-lesson"][data-book="${t.dataset.book}"][data-n="${t.dataset.n}"]` };
   const b = el.querySelector('[data-act="toggle-book"]');
   if (b) return { sel: `[data-act="toggle-book"][data-book="${b.dataset.book}"]` };
   const a = el.matches("a[href]") ? el : el.querySelector("a[href^='#/']");
@@ -1808,12 +1708,6 @@ function render() {
       revealIfHidden(box, true);
     });
   }
-  const ti = app.querySelector(".title-input");
-  if (ti) {
-    ti.focus({ preventScroll: true });
-    ti.select();
-    revealIfHidden(ti.closest(".lesson") || ti, false);
-  }
 }
 
 /* ---------------- actions ---------------- */
@@ -1823,19 +1717,10 @@ document.addEventListener("click", (e) => {
   const act = el.dataset.act;
   if (act !== "install") actAnchor = actAnchorFor(el);
   if (act === "del-sheikh") { confirmDeleteSheikh(el.dataset.sheikh); return; }
-  if (act === "del-column") { confirmDeleteColumn(el.dataset.sheikh, el.dataset.column); return; }
   if (act === "del-book") { confirmDeleteBook(el.dataset.book); return; }
-  if (act === "del-lesson") { confirmDeleteLesson(el.dataset.book, el.dataset.n); return; }
-  if (act === "move-book") { openMove(el.dataset.book); return; }
   if (act === "add-sub") { addSub(el.dataset.book); return; }
   if (act === "reviewers") { openReviewers(); return; }
   if (act === "install") { doInstall(); return; }
-  if (act === "edit-title") {
-    e.preventDefault();
-    state.editing = { book: el.dataset.book, n: +el.dataset.n };
-    render();
-    return;
-  }
   if (act === "toggle-mode") {
     state.mode = state.mode === "admin" ? "viewer" : "admin";
     render();
@@ -1851,7 +1736,7 @@ document.addEventListener("click", (e) => {
     e.preventDefault();
     e.stopPropagation();
     const f = findBook(el.dataset.book);
-    if (f) openNoteModal(f.book, null);
+    if (f) openNoteModal(f.book);
     return;
   }
   if (act === "toggle-book") {
@@ -1866,19 +1751,6 @@ document.addEventListener("click", (e) => {
     }
     return;
   }
-  if (act === "toggle-lesson") {
-    e.preventDefault();
-    const f = findBook(el.dataset.book);
-    const l = f && f.book.lessons.find((x) => String(x.n) === el.dataset.n);
-    if (l) {
-      l.done = !l.done;
-      if (!l.done) l.by = "";
-      pendingTick = l.done ? `[data-act="toggle-lesson"][data-book="${f.book.id}"][data-n="${l.n}"]` : null;
-      render();
-      save();
-    }
-    return;
-  }
   if (act === "add-sheikh") {
     openModal({
       title: "إضافة شيخ",
@@ -1887,23 +1759,8 @@ document.addEventListener("click", (e) => {
         const name = root.querySelector("#f-name").value.trim();
         if (!name) return false;
         const id = uid("sh");
-        state.data.sheikhs.push({ id, name, columns: [] });
+        state.data.sheikhs.push({ id, name, books: [] });
         pendingReveal = `a.card[href="#/s/${id}"]`;
-        render();
-        save();
-      },
-    });
-    return;
-  }
-  if (act === "add-column") {
-    openModal({
-      title: "إضافة عمود (علم)",
-      body: `<label>اسم العمود</label><input type="text" id="f-name" placeholder="علم …">`,
-      onOk: (root) => {
-        const name = root.querySelector("#f-name").value.trim();
-        if (!name) return false;
-        const s = findSheikh(el.dataset.sheikh);
-        s.columns.push({ id: uid("col"), title: name, books: [] });
         render();
         save();
       },
@@ -1918,65 +1775,14 @@ document.addEventListener("click", (e) => {
         const name = root.querySelector("#f-name").value.trim();
         if (!name) return false;
         const s = findSheikh(el.dataset.sheikh);
-        const c = s.columns.find((x) => x.id === el.dataset.column);
         const id = uid("bk");
-        c.books.push({ id, name, note: "", done: false, by: "", lessons: [], books: [] });
+        s.books = s.books || [];
+        s.books.push({ id, name, note: "", done: false, by: "", books: [] });
         pendingReveal = `[data-act="toggle-book"][data-book="${id}"]`;
         render();
         save();
       },
     });
-    return;
-  }
-  if (act === "add-lesson") {
-    const f = findBook(el.dataset.book);
-    const b = f.book;
-    const n = (b.lessons.at(-1)?.n || 0) + 1;
-    b.lessons.push({ id: uid("l"), n, title: "", done: false, by: "", note: "" });
-    pendingReveal = `[data-act="toggle-lesson"][data-book="${b.id}"][data-n="${n}"]`;
-    render();
-    save();
-    return;
-  }
-  if (act === "bulk-lessons") {
-    const f = findBook(el.dataset.book);
-    const b = f.book;
-    const lines = b.lessons.map((l) => l.title || "").join("\n");
-    openModal({
-      title: "تعديل دروس الكتاب",
-      body: `
-        <label>عدد الدروس</label>
-        <input type="number" id="f-count" min="0" max="500" value="${b.lessons.length}">
-        <label>عناوين الدروس (سطر لكل درس)</label>
-        <textarea id="f-titles" placeholder="المقدمة&#10;باب الطهارة&#10;…">${esc(lines)}</textarea>
-      `,
-      okLabel: "تطبيق",
-      onOk: (root) => {
-        const count = Math.max(0, parseInt(root.querySelector("#f-count").value || "0", 10));
-        const titles = root.querySelector("#f-titles").value.split("\n");
-        const old = b.lessons;
-        const next = [];
-        for (let i = 1; i <= count; i++) {
-          const prev = old.find((l) => l.n === i);
-          next.push({
-            n: i,
-            title: (titles[i - 1] || "").trim(),
-            done: prev ? !!prev.done : false,
-            by: prev ? prev.by || "" : "",
-            note: prev ? prev.note || "" : "",
-          });
-        }
-        b.lessons = next;
-        render();
-        save();
-      },
-    });
-    return;
-  }
-  if (act === "lesson-note") {
-    const f = findBook(el.dataset.book);
-    const l = f.book.lessons.find((x) => String(x.n) === el.dataset.n);
-    openNoteModal(f.book, l);
     return;
   }
 });
@@ -1991,14 +1797,6 @@ document.addEventListener("change", (e) => {
     render();
     save();
   }
-  if (el.dataset.act === "set-lesson-by") {
-    const f = findBook(el.dataset.book);
-    const l = f.book.lessons.find((x) => String(x.n) === el.dataset.n);
-    l.by = el.value;
-    if (el.value) l.done = true;
-    render();
-    save();
-  }
 });
 
 document.addEventListener("input", (e) => {
@@ -2009,38 +1807,7 @@ document.addEventListener("input", (e) => {
   save();
 });
 
-document.addEventListener("keydown", (e) => {
-  const inp = e.target.closest ? e.target.closest("[data-act='title-input']") : null;
-  if (!inp) return;
-  if (e.key === "Enter") {
-    e.preventDefault();
-    commitTitle(inp);
-  }
-  if (e.key === "Escape") {
-    e.preventDefault();
-    state.editing = null;
-    render();
-  }
-});
-
-document.addEventListener("focusout", (e) => {
-  const inp = e.target.closest ? e.target.closest("[data-act='title-input']") : null;
-  if (!inp || !state.editing) return;
-  commitTitle(inp);
-});
-
-function commitTitle(inp) {
-  const f = findBook(inp.dataset.book);
-  if (f) {
-    const l = f.book.lessons.find((x) => String(x.n) === String(inp.dataset.n));
-    if (l) l.title = inp.value.trim();
-  }
-  state.editing = null;
-  render();
-  save();
-}
-
-/* ---------------- حذف / نقل / مراجعين ---------------- */
+/* ---------------- حذف / مراجعين ---------------- */
 function confirmDelete({ title, lines, onOk }) {
   openModal({ title, body: `<p class="del-body">${lines}</p>`, okLabel: "احذف", danger: true, onOk });
 }
@@ -2051,28 +1818,10 @@ function confirmDeleteSheikh(id) {
   const st = sheikhStats(sh);
   confirmDelete({
     title: `حذف ${sh.name}`,
-    lines: `هتحذف <b>${esc(sh.name)}</b> وكل اللي جوّاه: ${ar(st.columns)} ${P.col(st.columns)}${st.books ? `، ${ar(st.books)} ${P.book(st.books)}` : ""}${st.total ? `، ${ar(st.total)} ${P.lesson(st.total)}` : ""}.<br><span class="warn">الحذف مش بيترجع.</span>`,
+    lines: `هتحذف <b>${esc(sh.name)}</b> وكل اللي جوّاه${st.books ? `: ${numP(st.books, P.book)}` : ""}.<br><span class="warn">الحذف مش بيترجع.</span>`,
     onOk: () => {
       state.data.sheikhs = state.data.sheikhs.filter((x) => x.id !== id);
       location.hash = "#/";
-      render();
-      save();
-    },
-  });
-}
-
-function confirmDeleteColumn(sheikhId, colId) {
-  const sh = findSheikh(sheikhId);
-  const col = sh && sh.columns.find((x) => x.id === colId);
-  if (!col) return;
-  let lessons = 0;
-  for (const b of col.books) lessons += bookTotals(b).lessons;
-  const nb = countBooks(col.books);
-  confirmDelete({
-    title: `حذف عمود ${col.title}`,
-    lines: `هتحذف عمود <b>${esc(col.title)}</b>${nb ? `، وفيه ${ar(nb)} ${P.book(nb)}` : "، ومفيهوش كتب"}${lessons ? ` و${ar(lessons)} ${P.lesson(lessons)}` : ""}.<br><span class="warn">الحذف مش بيترجع.</span>`,
-    onOk: () => {
-      sh.columns = sh.columns.filter((x) => x.id !== colId);
       render();
       save();
     },
@@ -2084,60 +1833,13 @@ function confirmDeleteBook(id) {
   if (!loc) return;
   const t = bookTotals(loc.book);
   const name = loc.book.name;
-  const parts = [];
-  if (t.subs) parts.push(`${ar(t.subs)} ${P.sharh(t.subs)}`);
-  if (t.lessons) parts.push(`${ar(t.lessons)} ${P.lesson(t.lessons)}`);
   confirmDelete({
     title: `حذف ${name}`,
-    lines: `هتحذف <b>${esc(name)}</b>${parts.length ? `، ومعاه ${parts.join(" و")}` : "، ومفيهوش دروس ولا شروح"}.<br><span class="warn">الحذف مش بيترجع.</span>`,
+    lines: `هتحذف <b>${esc(name)}</b>${t.subs ? `، ومعاه ${numP(t.subs, P.sharh)}` : ""}.<br><span class="warn">الحذف مش بيترجع.</span>`,
     onOk: () => {
       const wasOpen = location.hash === `#/b/${id}`;
       loc.list.splice(loc.index, 1);
       if (wasOpen) location.hash = `#/s/${loc.sheikh.id}`;
-      render();
-      save();
-    },
-  });
-}
-
-function confirmDeleteLesson(bookId, n) {
-  const f = findBook(bookId);
-  if (!f) return;
-  const idx = f.book.lessons.findIndex((x) => String(x.n) === String(n));
-  if (idx < 0) return;
-  const l = f.book.lessons[idx];
-  const label = l.title ? `درس ${ar(l.n)} «${esc(l.title)}»` : `درس ${ar(l.n)}`;
-  confirmDelete({
-    title: `حذف ${label}`,
-    lines: `هتحذف ${label} من <b>${esc(f.book.name)}</b>، والباقي هيترقّم من جديد.<br><span class="warn">الحذف مش بيترجع.</span>`,
-    onOk: () => {
-      f.book.lessons.splice(idx, 1);
-      renumber(f.book);
-      render();
-      save();
-    },
-  });
-}
-
-function openMove(id) {
-  const loc = locateBook(id);
-  if (!loc) return;
-  const others = loc.sheikh.columns.filter((c) => c.id !== loc.column.id);
-  if (!others.length) {
-    toast("مفيش عمود تاني عند الشيخ ده");
-    return;
-  }
-  openModal({
-    title: `نقل «${loc.book.name}»`,
-    sub: `دلوقتي في «${loc.column.title}».`,
-    body: `<label>العمود الجديد</label>
-      <select id="f-col" class="f-select">${others.map((c) => `<option value="${c.id}">${esc(c.title)}</option>`).join("")}</select>`,
-    okLabel: "انقل",
-    onOk: (root) => {
-      const target = loc.sheikh.columns.find((c) => c.id === root.querySelector("#f-col").value);
-      if (!target) return false;
-      loc.list.splice(loc.index, 1);
-      target.books.push(loc.book);
       render();
       save();
     },
@@ -2154,7 +1856,7 @@ function addSub(bookId) {
       const f = findBook(bookId);
       f.book.books = f.book.books || [];
       const id = uid("bk");
-      f.book.books.push({ id, name, note: "", done: false, by: "", lessons: [], books: [] });
+      f.book.books.push({ id, name, note: "", done: false, by: "", books: [] });
       pendingReveal = `[data-act="toggle-book"][data-book="${id}"]`;
       render();
       save();
@@ -2194,40 +1896,32 @@ function openReviewers() {
 function openRename(kind, id) {
   let target, label;
   if (kind === "sheikh") { target = findSheikh(id); label = "اسم الشيخ"; }
-  if (kind === "column") {
-    target = state.data.sheikhs.flatMap((s) => s.columns).find((c) => c.id === id);
-    label = "اسم العمود";
-  }
   if (kind === "book") { target = findBook(id)?.book; label = "اسم الكتاب"; }
   if (!target) return;
   openModal({
     title: "تعديل الاسم",
-    body: `<label>${label}</label><input type="text" id="f-name" value="${esc(target.name || target.title || "")}">`,
+    body: `<label>${label}</label><input type="text" id="f-name" value="${esc(target.name || "")}">`,
     onOk: (root) => {
       const v = root.querySelector("#f-name").value.trim();
       if (!v) return false;
-      if (kind === "column") target.title = v;
-      else target.name = v;
+      target.name = v;
       render();
       save();
     },
   });
 }
 
-function openNoteModal(book, lesson) {
-  const current = lesson ? lesson.note || "" : book.note || "";
-  const title = lesson ? `ملاحظات درس ${ar(lesson.n)}` : "ملاحظات الكتاب";
+function openNoteModal(book) {
+  const current = book.note || "";
   openModal({
-    title,
-    sub: lesson ? esc(book.name) : esc(book.name),
+    title: "ملاحظات الكتاب",
+    sub: esc(book.name),
     body: state.mode === "admin"
       ? `<textarea id="f-note" placeholder="اكتب الملاحظة…">${esc(current)}</textarea>`
       : `<p class="notes-read">${current ? esc(current) : "مفيش ملاحظات."}</p>`,
     hideOk: state.mode !== "admin",
     onOk: (root) => {
-      const v = root.querySelector("#f-note").value;
-      if (lesson) lesson.note = v;
-      else book.note = v;
+      book.note = root.querySelector("#f-note").value;
       render();
       save();
     },
